@@ -1,0 +1,36 @@
+# Architecture Overview
+
+This project implements an AI-powered lead scoring and qualification system using n8n to automate B2B sales workflows.
+
+## System Flow
+
+1. Lead data is received through a webhook trigger.
+2. Incoming data is normalized and validated to ensure required fields are present.
+3. Duplicate lead checks are performed to prevent reprocessing existing leads.
+4. New or existing leads are handled appropriately (create or update).
+5. An AI-based scoring mechanism evaluates lead quality using prompt-driven logic.
+6. Leads are categorized into Hot, Warm, or Cold based on the AI score.
+7. Leads are automatically routed to the appropriate sales representative.
+8. Multi-channel notifications (Email, WhatsApp, SMS) are sent based on lead category.
+
+## Key Components
+
+- **Webhook Trigger**: Entry point for incoming lead data.
+- **Data Validation & Normalization**: Ensures data consistency and quality.
+- **Duplicate Detection**: Avoids redundant lead processing.
+- **AI Lead Scoring**: Uses prompt-based AI logic for intelligent decision-making.
+- **Conditional Routing**: Routes leads based on category and priority.
+- **Notification Layer**: Sends alerts via Email, WhatsApp, and SMS.
+
+## Design Considerations
+
+- Modular and scalable workflow design
+- Fail-safe handling for invalid or duplicate leads
+- Separation of logic for scoring, routing, and notifications
+- Easy integration with CRM systems
+
+## Use Cases
+
+- Automated B2B lead qualification
+- Sales workflow automation
+- AI-driven CRM intelligence

@@ -1,0 +1,1048 @@
+{
+  "name": "v2 AI-Powered Lead Scoring & Qualification System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "2a30e2bc-bf23-4cd2-aabc-c2e1ca0f59d7",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3040,
+        672
+      ],
+      "webhookId": "fb7c9557-2500-472b-a3a4-70ffd000cc32"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "erpnext_url",
+              "value": "https://erpnext-vrq-uqp.m.erpnext.com/",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "erpnext_api_key",
+              "value": "2e4e98890d1033b",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "erpnext_api_secret",
+              "value": "1472b9164f5796b",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "senior_sales_rep",
+              "value": "senior.rep@company.com",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "default_sales_rep",
+              "value": "default.rep@company.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "24937178-1884-468e-b56b-27f4a56b8e53",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2816,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "first_name",
+              "value": "={{ $json.first_name || $json.name || 'Unknown' }}\n",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "last_name",
+              "value": "={{ $json.last_name || '' }}\n",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "email",
+              "value": "={{ $('Webhook').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "phone",
+              "value": "={{ $('Webhook').item.json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "company",
+              "value": "={{ $json.company || $json.organization || '' }}\n",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "territory",
+              "value": "={{ $('Webhook').item.json.body.territory || 'India' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "source",
+              "value": "={{ $('Webhook').item.json.body.source || 'Website' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "priority",
+              "value": "={{ $('Webhook').item.json.body.priority || 'Medium' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3a765fdf-0c04-464f-ad2f-7be2df5a562b",
+      "name": "Normalize Lead Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2592,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-2",
+              "name": "validation_errors",
+              "value": "={{\n!$json.email?.trim()\n  ? 'Missing email'\n  : !$json.email.includes('@')\n    ? 'Invalid email format'\n    : !$json.phone?.trim()\n      ? 'Missing phone number'\n      : 'Valid'\n}}\n",
+              "type": "string"
+            },
+            {
+              "id": "aa15b93e-2ae2-4088-a5c6-7d40af97101b",
+              "name": "is_valid",
+              "value": "={{($json.email && $json.email.includes('@') && $json.phone && $json.phone.length >= 10) ? true : false}}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "704b70d6-6fa9-43f9-b1d3-2de808a2a8dd",
+      "name": "Validate Lead Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2384,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').item.json.erpnext_url + '/api/resource/Lead?filters=[[\"email_id\",\"=\",\"' + $json.email + '\"]]' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $('Workflow Configuration').item.json.erpnext_api_key + ':' + $('Workflow Configuration').item.json.erpnext_api_secret }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "304b25ca-8c98-4118-ab1e-c0d480fc6efa",
+      "name": "Check for Duplicate Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2144,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.length }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "c0abad55-7365-452b-9bc0-136ad95141b1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.length }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "id": "221f8142-32da-4a2b-8ba6-6db0af34c69e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Existing Lead"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb8a8463-e1f7-4a2e-9f00-eb63014a1fbe",
+      "name": "Duplicate Check Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1872,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "docType": "Lead",
+        "properties": {
+          "customProperty": [
+            {
+              "field": "first_name",
+              "value": "={{ $('Normalize Lead Data').item.json.first_name }}"
+            },
+            {
+              "field": "last_name",
+              "value": "={{ $('Normalize Lead Data').item.json.last_name }}"
+            },
+            {
+              "field": "email_id",
+              "value": "={{ $('Normalize Lead Data').item.json.email }}"
+            },
+            {
+              "field": "phone",
+              "value": "={{ $('Normalize Lead Data').item.json.phone }}"
+            },
+            {
+              "field": "company_name",
+              "value": "={{ $('Normalize Lead Data').item.json.company }}"
+            },
+            {
+              "field": "territory",
+              "value": "={{ $('Normalize Lead Data').item.json.territory }}"
+            },
+            {
+              "field": "utm_source",
+              "value": "={{ $json.source || 'Walk In' }}"
+            }
+          ]
+        }
+      },
+      "id": "776ab112-ea3c-4990-9fd5-750b481166a3",
+      "name": "Create New Lead",
+      "type": "n8n-nodes-base.erpNext",
+      "typeVersion": 1,
+      "position": [
+        -1392,
+        528
+      ],
+      "credentials": {
+        "erpNextApi": {
+          "id": "vCu8mmTuka2R0rYb",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "docType": "Lead",
+        "documentName": "={{ $('Check for Duplicate Lead').item.json.data[0].name }}",
+        "properties": {
+          "customProperty": [
+            {
+              "field": "phone",
+              "value": "={{ $('Normalize Lead Data').item.json.phone }}"
+            },
+            {
+              "field": "company_name",
+              "value": "={{ $('Normalize Lead Data').item.json.company }}"
+            },
+            {
+              "field": "source",
+              "value": "={{ $('Normalize Lead Data').item.json.source }}"
+            }
+          ]
+        }
+      },
+      "id": "7f50a5e3-ff3b-4dfa-a202-1f0e09eee2ac",
+      "name": "Update Existing Lead",
+      "type": "n8n-nodes-base.erpNext",
+      "typeVersion": 1,
+      "position": [
+        -1392,
+        784
+      ],
+      "credentials": {
+        "erpNextApi": {
+          "id": "vCu8mmTuka2R0rYb",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "lead_name",
+              "value": "={{ $json.first_name || $('Normalize Lead Data').item.json.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "email",
+              "value": "={{ $json.email_id || $('Normalize Lead Data').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "country",
+              "value": "={{ $json.territory || $('Normalize Lead Data').item.json.territory }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "priority",
+              "value": "={{ $json.priority || $('Normalize Lead Data').item.json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "source",
+              "value": "={{ $json.source || $('Normalize Lead Data').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "company",
+              "value": "={{ $json.company_name || $('Normalize Lead Data').item.json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "phone",
+              "value": "={{ $json.phone || $('Normalize Lead Data').item.json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "lead_id",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8e28820a-81ca-4aec-9353-d32b9f072edf",
+      "name": "Prepare AI Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1200,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Workflow Configuration').item.json.erpnext_url + '/api/resource/Lead/' + $json.lead_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $('Workflow Configuration').item.json.erpnext_api_key + ':' + $('Workflow Configuration').item.json.erpnext_api_secret }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"custom_ai_lead_score\": $json.lead_score, \"custom_ai_lead_category\": $json.lead_category, \"custom_ai_recommended_action\": $json.recommended_action } }}",
+        "options": {}
+      },
+      "id": "32b43272-acc1-4300-9690-e297ed17601a",
+      "name": "Update Lead with AI Score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -736,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Rule-Based Lead Scoring').item.json.lead_category}}",
+                    "rightValue": "Hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6655b20f-aa34-4eab-982d-c2ca061ba07d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Rule-Based Lead Scoring').item.json.lead_category}}",
+                    "rightValue": "Warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ee24de03-95c9-42ec-8ad5-785a9527c522"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Rule-Based Lead Scoring').item.json.lead_category}}",
+                    "rightValue": "Cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c36f571c-2436-4b90-9279-8d4c02c0e507"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "17951e65-2aec-4b2b-8ea4-6836c28b653d",
+      "name": "Route by AI Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -368,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "assigned_to",
+              "value": "={{ $('Workflow Configuration').item.json.senior_sales_rep }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "assignment_reason",
+              "value": "=Hot lead - AI scored {{ $json.lead_score }}/100",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "follow_up_priority",
+              "value": "Immediate",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1203f20c-fc60-426a-a826-a6303f6492ac",
+      "name": "Assign Senior Rep (Hot)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "assigned_to",
+              "value": "={{ $json.territory === 'India' ? 'india.rep@company.com' : ($json.territory === 'USA' ? 'usa.rep@company.com' : 'default.rep@company.com') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "assignment_reason",
+              "value": "=Warm lead - AI scored {{ $json.lead_score }}/100 - Territory: {{ $json.country }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "follow_up_priority",
+              "value": "Standard",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6f5f2517-d05e-4aec-babb-b51cbb6c39a6",
+      "name": "Assign by Territory (Warm)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "assigned_to",
+              "value": "={{ $('Workflow Configuration').item.json.default_sales_rep }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "assignment_reason",
+              "value": "=Cold lead - AI scored {{ $json.lead_score }}/100 - Nurture campaign",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "follow_up_priority",
+              "value": "Low",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "badccec0-1144-471d-8bc2-fcd3c00eb4d6",
+      "name": "Assign Default Rep (Cold)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "sales@yourcompany.com",
+        "toEmail": "={{ $('Rule-Based Lead Scoring').item.json.email }}",
+        "subject": "=Welcome {{ $json.lead_name }} - Priority Follow-up",
+        "html": "=<p>Hi {{ $json.lead_name }},</p>\n<p>Thank you for your interest! Based on your profile, we've identified you as a high-priority lead.</p>\n<p><strong>AI Assessment:</strong> {{ $json.recommended_action }}</p>\n<p>Our senior sales representative will contact you within the next 2 hours to discuss how we can help {{ $json.company || 'your business' }}.</p>\n<p>Best regards,<br>Sales Team</p>",
+        "options": {}
+      },
+      "id": "f05f46cc-8748-4e71-9940-ed229d9eaf15",
+      "name": "Send Email (Hot)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        0
+      ],
+      "webhookId": "e6ee199d-976b-4ebd-97ce-a679773b2a14",
+      "credentials": {
+        "smtp": {
+          "id": "6eZHugh7KuVGiTMV",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-hot-leads"
+        },
+        "text": "=🔥 *HOT LEAD ALERT* 🔥\n\n*Lead:* {{ $json.lead_name }}\n*Company:* {{ $json.company || 'N/A' }}\n*Email:* {{ $json.email }}\n*Phone:* {{ $json.phone || 'N/A' }}\n*AI Score:* {{ $json.lead_score }}/100\n*Category:* {{ $json.lead_category }}\n*Source:* {{ $json.source }}\n*Territory:* {{ $json.country }}\n\n*AI Recommendation:* {{ $json.recommended_action }}\n\n*Assigned to:* {{ $json.assigned_to }}\n*Action Required:* Immediate follow-up within 2 hours",
+        "otherOptions": {}
+      },
+      "id": "a4b50e4f-6653-4b45-b321-204b41a2d596",
+      "name": "Notify Sales Team (Hot)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        416,
+        384
+      ],
+      "webhookId": "4efcdd88-064a-4dbf-9390-41579f44ef43",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "hVRPjQRvmMr6SRJ4",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "sales@yourcompany.com",
+        "toEmail": "={{ $('Rule-Based Lead Scoring').item.json.email }}",
+        "subject": "=Thank you for your interest, {{ $json.lead_name }}",
+        "html": "=<p>Hi {{ $json.lead_name }},</p>\n<p>Thank you for reaching out to us!</p>\n<p>{{ $json.recommended_action }}</p>\n<p>Your assigned sales representative will contact you within 24 hours to discuss your needs.</p>\n<p>Best regards,<br>Sales Team</p>",
+        "options": {}
+      },
+      "id": "aa4a4902-57cc-43a7-8a66-a42ed5079e37",
+      "name": "Send Email (Warm)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        576
+      ],
+      "webhookId": "1ed75905-0361-4d98-b5e1-d91ff6110efc",
+      "credentials": {
+        "smtp": {
+          "id": "6eZHugh7KuVGiTMV",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "sales@yourcompany.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=Welcome to our nurture program, {{ $json.lead_name }}",
+        "html": "=<p>Hi {{ $json.lead_name }},</p>\n<p>Thank you for your interest in our services.</p>\n<p>We've added you to our newsletter and will keep you updated with valuable insights and resources.</p>\n<p>{{ $json.recommended_action }}</p>\n<p>Feel free to reach out anytime if you have questions.</p>\n<p>Best regards,<br>Sales Team</p>",
+        "options": {}
+      },
+      "id": "78942c88-ef95-46ac-8d28-d53bff0d819e",
+      "name": "Send Email (Cold)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        960
+      ],
+      "webhookId": "8c19f811-5df5-46d8-b0b9-1ccd343cdabc",
+      "credentials": {
+        "smtp": {
+          "id": "6eZHugh7KuVGiTMV",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "from": "+14155238886",
+        "to": "+918257002386",
+        "toWhatsapp": true,
+        "message": "=Hi {{ $json.first_name }}! 🔥  Thank you for your interest in our services!  You've been identified as a high-priority lead. Our sales team will reach out to you within the next hour.  Company: {{ $json.company }} Priority: HOT LEAD  Best regards, Sales Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        416,
+        192
+      ],
+      "id": "b8cd60d5-dd7f-4764-b7d8-aad292033789",
+      "name": "Send an SMS/MMS/WhatsApp message",
+      "credentials": {
+        "twilioApi": {
+          "id": "eeRtjixWcyIlaPFA",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "from": "+14155238886",
+        "to": "+918257002386",
+        "toWhatsapp": true,
+        "message": "=Hello {{ $json.first_name }},  Thanks for your interest in our services!  We've reviewed your inquiry and our team will reach out to you within 24 hours to discuss how we can help.  In the meantime, check your email for more information about our offerings.  Company: {{ $json.company }}  Best regards, Sales Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        416,
+        768
+      ],
+      "id": "61e2a3bf-4c1e-4f80-8946-fc7412953c5a",
+      "name": "Send an SMS/MMS/WhatsApp message1",
+      "credentials": {
+        "twilioApi": {
+          "id": "eeRtjixWcyIlaPFA",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2b3e3508-b477-4f90-bb2b-43bacaa2f477",
+              "name": "email",
+              "value": "={{ $('Normalize Lead Data').item.json.email || $('Webhook').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "5a0385ef-9485-4afe-8d44-84ab99207927",
+              "name": "phone",
+              "value": "={{ $('Normalize Lead Data').item.json.phone || $('Webhook').item.json.phone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1632,
+        528
+      ],
+      "id": "8bd965f0-ec5d-478b-a175-df881899ef06",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rule-based Lead Scoring Logic\n// Get the lead data from the current item\nconst lead = $input.item.json;\n\nlet totalScore = 0;\nlet scoringBreakdown = {};\n\n// 1. Email domain quality (0-20 points)\nconst email = lead.email || '';\nconst freeEmailDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'mail.com', 'aol.com'];\nconst emailDomain = email.split('@')[1]?.toLowerCase() || '';\nconst isFreeEmail = freeEmailDomains.includes(emailDomain);\n\nif (email && !isFreeEmail) {\n  scoringBreakdown.email_score = 20;\n  totalScore += 20;\n} else if (email && isFreeEmail) {\n  scoringBreakdown.email_score = 5;\n  totalScore += 5;\n} else {\n  scoringBreakdown.email_score = 0;\n}\n\n// 2. Source quality (0-20 points)\nconst source = (lead.source || '').toLowerCase();\nconst sourceScores = {\n  'direct': 20,\n  'referral': 20,\n  'website': 15,\n  'social': 10,\n  'social media': 10\n};\nscoringBreakdown.source_score = sourceScores[source] || 5;\ntotalScore += scoringBreakdown.source_score;\n\n// 3. Priority level (0-20 points)\nconst priority = (lead.priority || '').toLowerCase();\nconst priorityScores = {\n  'high': 20,\n  'medium': 15,\n  'low': 10\n};\nscoringBreakdown.priority_score = priorityScores[priority] || 10;\ntotalScore += scoringBreakdown.priority_score;\n\n// 4. Country/Territory (0-20 points)\nconst country = (lead.country || lead.territory || '').toLowerCase();\nconst tier1Countries = ['usa', 'united states', 'us', 'uk', 'united kingdom', 'canada', 'australia', 'germany', 'france', 'japan'];\nconst tier2Countries = ['india', 'brazil', 'mexico', 'singapore', 'uae', 'netherlands', 'spain', 'italy'];\n\nif (tier1Countries.includes(country)) {\n  scoringBreakdown.country_score = 20;\n  totalScore += 20;\n} else if (tier2Countries.includes(country)) {\n  scoringBreakdown.country_score = 15;\n  totalScore += 15;\n} else {\n  scoringBreakdown.country_score = 10;\n  totalScore += 10;\n}\n\n// 5. Company presence (0-20 points)\nconst company = lead.company || '';\nif (company && company.trim() !== '') {\n  scoringBreakdown.company_score = 20;\n  totalScore += 20;\n} else {\n  scoringBreakdown.company_score = 0;\n}\n\n// Determine category and recommended action\nlet lead_category;\nlet recommended_action;\n\nif (totalScore >= 70) {\n  lead_category = 'Hot';\n  recommended_action = 'Immediate follow-up required within 24 hours. Assign to senior sales rep. High conversion potential - prioritize personalized outreach via phone call.';\n} else if (totalScore >= 40) {\n  lead_category = 'Warm';\n  recommended_action = 'Standard follow-up within 2-3 business days. Send personalized email introducing value proposition. Schedule for qualification call.';\n} else {\n  lead_category = 'Cold';\n  recommended_action = 'Add to nurture campaign. Send educational content series. Monitor engagement and re-score after 30 days.';\n}\n\n// Return the result with all original lead data plus scoring\nreturn {\n  ...lead,\n  lead_score: totalScore,\n  lead_category: lead_category,\n  recommended_action: recommended_action,\n  scoring_breakdown: scoringBreakdown\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        672
+      ],
+      "id": "9cd6f350-4b41-4bd8-b9c9-4e12051cc7b7",
+      "name": "Rule-Based Lead Scoring"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Validate Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Check for Duplicate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Duplicate Lead": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Check Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Check Router": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Existing Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Lead": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Existing Lead": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Rule-Based Lead Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Lead with AI Score": {
+      "main": [
+        [
+          {
+            "node": "Route by AI Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by AI Category": {
+      "main": [
+        [
+          {
+            "node": "Assign Senior Rep (Hot)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assign by Territory (Warm)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assign Default Rep (Cold)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Senior Rep (Hot)": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Hot)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Sales Team (Hot)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send an SMS/MMS/WhatsApp message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign by Territory (Warm)": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Warm)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send an SMS/MMS/WhatsApp message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Default Rep (Cold)": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Cold)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Create New Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rule-Based Lead Scoring": {
+      "main": [
+        [
+          {
+            "node": "Update Lead with AI Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "038248de-cafb-4255-91bd-1327b9020b4d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "54c21aed96ef2158b5362e5a1be944949fbdc35e460522e6bdb192b988a608dd"
+  },
+  "id": "z7jA7Vs_LyTomP4_eHMX-",
+  "tags": []
+}
